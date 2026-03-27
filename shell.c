@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <string.h>
-#include <stdlib.h> //malock, free, exit
+#include <stdlib.h> //maloc, free, exit
 #include <unistd.h> //POSIX
 #include <sys/wait.h> //wait
 #include <linux/limits.h>
