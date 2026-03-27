@@ -1,5 +1,5 @@
-#include <stdio.h> //In/Out
-#include <string.h> //String operations
+#include <stdio.h>
+#include <string.h>
 #include <stdlib.h> //malock, free, exit
 #include <unistd.h> //POSIX
 #include <sys/wait.h> //wait
@@ -34,18 +34,8 @@ int main() {
             printf("Try again\n");
             continue;
         }
-        printf("%s", line);
         arguments = parse(line);
-        if (arguments != NULL) {
-            int i = 0;
-            while (arguments[i] != NULL) {
-                printf("%s\n", arguments[i++]);
-            }
-        } else {
-            printf("Jest NULL");
-        }
-
-        // status = execute(arguments);
+        status = execute(arguments);
 
         free(line);
 
@@ -102,11 +92,13 @@ char** parse(char* line) {
     char buf[64];
     buf[0] = '\0';
     int letter = 0;
+    int len = strlen(line);
 
     // <= because strlen return lenght without \0
-    for (int i=0;i<=strlen(line);i++) {
-        if ((line[i] == ' ' || line[i] == '\0') && buf[0] != '\0') {
+    for (int i=0;i<=len;i++) {
+        if ((line[i] == ' ' || line[i] == '\n' || line[i] == '\0') && buf[0] != '\0') {
             buf[letter] = '\0';
+            line[i] = '\0';
             args = add_to_args(args, buf, index, &args_len);
             index++;
             buf[0] = '\0';
@@ -140,6 +132,39 @@ char** add_to_args(char** args, char* buf, int i, int* curr_len) {
     return args;
 }
 
+int get_len(char** arr) {
+    int i = 0;
+
+    while (arr[i] != NULL) {
+        i++;
+    }
+
+    return i;
+}
+
 int execute(char** args) {
+    if (strcmp(args[0], "cd") == 0 && get_len(args) != 2) {
+        perror("Unknown command");
+    } else if (strcmp(args[0], "cd") == 0 && get_len(args) == 2) {
+        chdir(args[1]);
+    } else if (strcmp(args[0], "exit") == 0) {
+        return 0;
+    }else {
+        pid_t pid;
+        int status;
+
+        pid = fork();
+        if (pid == 0) {
+            if (execvp(args[0], args) == -1) perror("Unknown command");
+            exit(EXIT_FAILURE);
+        } else if (pid < 0) {
+            perror("Error");
+        } else {
+            do {
+                waitpid(pid, &status, WUNTRACED);
+            } while (!WIFEXITED(status) && !WIFSIGNALED(status));
+        }
+    }
+
     return 1;
 }
